@@ -29,6 +29,38 @@ export const rolePresets = [
   // 7 players
   { characterIds: ['varulv_1', 'varulv_2', 'landsbyboer_1', 'landsbyboer_2', 'klarsynt', 'roever', 'braakmaker', 'garver_1', 'dranker', 'undersaatt'] },
   { characterIds: ['roever', 'garver_1', 'dranker', 'undersaatt', 'alfa_ulv', 'klarsynt_laerling', 'paranormal_etterforsker', 'heks', 'avsloerer', 'droemme_ulv'] },
+  // --- Added from published suggestions (base game) ---
+  // Nerdist, "Our Favorite Rolesets for One Night Werewolf" (2017)
+  // 3 players
+  { characterIds: ['varulv_1', 'varulv_2', 'roever', 'klarsynt', 'landsbyboer_1', 'landsbyboer_2'] },
+  // 6 players (the article offers Villager OR Tanner as the ninth card)
+  { characterIds: ['varulv_1', 'varulv_2', 'undersaatt', 'klarsynt', 'roever', 'braakmaker', 'landsbyboer_1', 'landsbyboer_2', 'landsbyboer_3'] },
+  { characterIds: ['varulv_1', 'varulv_2', 'undersaatt', 'klarsynt', 'roever', 'braakmaker', 'landsbyboer_1', 'landsbyboer_2', 'garver_1'] },
+  // 9 players, "The Big Nine" (last Villager may be swapped for the Insomniac)
+  { characterIds: ['varulv_1', 'varulv_2', 'undersaatt', 'garver_1', 'klarsynt', 'roever', 'braakmaker', 'frimurer_1', 'frimurer_2', 'landsbyboer_1', 'landsbyboer_2', 'landsbyboer_3'] },
+  { characterIds: ['varulv_1', 'varulv_2', 'undersaatt', 'garver_1', 'klarsynt', 'roever', 'braakmaker', 'frimurer_1', 'frimurer_2', 'landsbyboer_1', 'landsbyboer_2', 'soevnloes'] },
+
+  // GamersDecide, "[Top 5] One Night Werewolf Best Setups" (all 6 players)
+  { characterIds: ['varulv_1', 'varulv_2', 'landsbyboer_1', 'landsbyboer_2', 'roever', 'dranker', 'soevnloes', 'klarsynt', 'jeger'] }, // beginner
+  { characterIds: ['varulv_1', 'varulv_2', 'frimurer_1', 'frimurer_2', 'roever', 'dranker', 'soevnloes', 'klarsynt', 'braakmaker'] }, // balanced
+  { characterIds: ['varulv_1', 'varulv_2', 'undersaatt', 'garver_1', 'roever', 'dranker', 'soevnloes', 'klarsynt', 'braakmaker'] }, // favours werewolves
+  { characterIds: ['varulv_1', 'varulv_2', 'dobbeltgjenger', 'garver_1', 'roever', 'dranker', 'soevnloes', 'klarsynt', 'braakmaker'] },
+  { characterIds: ['varulv_1', 'varulv_2', 'undersaatt', 'garver_1', 'roever', 'dranker', 'dobbeltgjenger', 'klarsynt', 'braakmaker'] }, // author's favourite
+
+  // --- One Night Ultimate Alien ---
+  // No published per-player-count lists exist; these follow the official
+  // rules/wiki guidance: three cards more than players, two Aliens (regular,
+  // Groob or Zerb) for the best results, Leader works best at 5+ players,
+  // Mortician is too easy below 5, and the Rascal + Doppelganger mix suits
+  // small games. Alien-only sets are meant for a first game.
+  // 4 players
+  { characterIds: ['varulv_1', 'varulv_2', 'dobbeltgjenger', 'rascal', 'klarsynt', 'roever', 'landsbyboer_1'] },
+  // 5 players
+  { characterIds: ['alien_1', 'alien_2', 'cow', 'psychic', 'oracle', 'exposer', 'mortician', 'rascal'] },
+  // 6 players
+  { characterIds: ['groob_alien', 'zerb', 'blob', 'psychic', 'mortician', 'oracle', 'exposer', 'cow', 'leader'] },
+  // 8 players
+  { characterIds: ['alien_1', 'alien_2', 'blob', 'leader', 'psychic', 'mortician', 'oracle', 'rascal', 'cow', 'exposer', 'klarsynt'] },
 ].map((preset, index) => ({
   id: `preset_${index + 1}`,
   playerCount: preset.characterIds.length - 3,
