@@ -2324,6 +2324,21 @@
     "originalName": "recording.webm"
   },
   {
+    "characterId": "oracle_join_sleep_alien",
+    "audioType": "fragment",
+    "voiceId": "male_voice_1",
+    "filename": "oracle_join_sleep_alien_fragment.webm",
+    "url": "/audio/male_voice_1/oracle_join_sleep_alien_fragment.webm",
+    "isComplex": false,
+    "fragment": {
+      "filename": "oracle_join_sleep_alien_fragment.webm",
+      "originalName": "recording.webm",
+      "uploadedAt": "2026-11-30T07:13:17.448Z"
+    },
+    "uploadedAt": "2026-11-30T07:13:17.448Z",
+    "originalName": "recording.webm"
+  },
+  {
     "characterId": "oracle_join_sleep",
     "audioType": "fragment",
     "voiceId": "male_voice_1",
@@ -2336,6 +2351,21 @@
       "uploadedAt": "2026-11-25T16:36:45.675Z"
     },
     "uploadedAt": "2026-11-25T16:36:45.675Z",
+    "originalName": "recording.webm"
+  },
+  {
+    "characterId": "oracle_join_wake_alien",
+    "audioType": "fragment",
+    "voiceId": "male_voice_1",
+    "filename": "oracle_join_wake_alien_fragment.webm",
+    "url": "/audio/male_voice_1/oracle_join_wake_alien_fragment.webm",
+    "isComplex": false,
+    "fragment": {
+      "filename": "oracle_join_wake_alien_fragment.webm",
+      "originalName": "recording.webm",
+      "uploadedAt": "2026-11-30T07:13:04.325Z"
+    },
+    "uploadedAt": "2026-11-30T07:13:04.325Z",
     "originalName": "recording.webm"
   },
   {

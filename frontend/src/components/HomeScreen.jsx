@@ -5,6 +5,7 @@ import { rolePresets } from '../data/rolePresets';
 import { getCharacters } from '../utils/playOrder';
 import { assetUrl } from '../utils/assetUrl';
 import { getVoices } from '../data/voicesCatalog';
+import { prefetchAudio } from '../utils/audioCache';
 import { getAudioCatalog } from '../data/audioCatalog';
 import { unlockAudioContext } from '../utils/audioContext';
 
@@ -82,6 +83,26 @@ export default function HomeScreen({
   useEffect(() => {
     getAudioCatalog().then(setAudioCatalog);
   }, []);
+
+  // Download game audio in the background while roles are being picked
+  // (stored in the browser's cache, so replays and later visits are
+  // instant). Clips of the selected roles jump the queue.
+  useEffect(() => {
+    if (!audioCatalog || !selectedVoiceId) return;
+    const ours = audioCatalog.filter(a => a.voiceId === selectedVoiceId);
+    const shared = audioCatalog.filter(a => !a.voiceId && (a.audioType === 'random_noise' || a.audioType === 'background_music'));
+    const isGameWide = (a) => ['game_start', 'night_end', 'discussion_instruction', 'discussion_end', 'fragment'].includes(a.audioType);
+    const groupIds = new Set(selectedCharacters.map(id => id.replace(/_\d+$/, '')));
+    const forSelected = ours.filter(a => {
+      const base = a.characterId.replace(/_\d+$/, '');
+      return [...groupIds].some(g => base === g || base.startsWith(`${g}_`));
+    });
+    prefetchAudio(ours.filter(a => a.audioType === 'game_start'), { priority: true });
+    prefetchAudio(forSelected, { priority: true });
+    prefetchAudio(ours.filter(isGameWide));
+    prefetchAudio(shared);
+    prefetchAudio(ours);
+  }, [audioCatalog, selectedVoiceId, selectedCharacters]);
 
   // Changing voice (or the catalog loading) can make selected roles
   // unplayable - drop them from the selection instead of starting a game
@@ -370,6 +391,40 @@ export default function HomeScreen({
           )}
         </section>
       </div>
+
+      {selectedCharacters.length > 0 && (
+        <div className="selected-tray" aria-label={t('selectedLabel')}>
+          <span className="selected-tray-count" title={t('totalPlayers')}>
+            <svg className="meeple-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="5" r="3.5" fill="currentColor" />
+              <g fill="currentColor">
+                <path d="M12 9 C10.500 9 9.200 9.500 8 10.200 L3 11.500 C1.500 12 1.500 13.500 2.700 14.200 L6.500 16 L4 21 C3.600 22 4.200 22.500 5 22.500 H12 Z" />
+                <path d="M12 9 C10.500 9 9.200 9.500 8 10.200 L3 11.500 C1.500 12 1.500 13.500 2.700 14.200 L6.500 16 L4 21 C3.600 22 4.200 22.500 5 22.500 H12 Z" transform="translate(24 0) scale(-1 1)" />
+              </g>
+            </svg>
+            <span className="player-count-number">{playerCount}</span>
+          </span>
+          <div className="selected-tray-list">
+            {selectedCharacters.map((id, idx) => {
+              const character = allCharacters.find(c => c.id === id);
+              if (!character) return null;
+              return (
+                <img
+                  key={`${id}-${idx}`}
+                  className="selected-tray-portrait"
+                  src={assetUrl(`karakterer/${character.image}`)}
+                  alt={displayName(character)}
+                  title={displayName(character)}
+                  onClick={() => toggleCharacter(id)}
+                  onError={(e) => {
+                    e.target.src = assetUrl('karakterer/livvakt.webp');
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

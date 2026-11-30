@@ -204,6 +204,8 @@ export const FRAGMENT_SCRIPTS_EN = {
 
   oracle_join_wake: { say: 'Oracle, wake up and join your team.', note: 'Plays right after the team\'s own wake-up line, when the Oracle chose to join that team.' },
   oracle_join_sleep: { say: 'Oracle, close your eyes.', note: 'Plays right before the team\'s own "close your eyes" line.' },
+  oracle_join_wake_alien: { say: 'Aliens and Oracle, wake up.', note: 'Optional. Replaces oracle_join_wake when the Oracle joined the aliens; falls back to oracle_join_wake if not recorded.' },
+  oracle_join_sleep_alien: { say: 'Aliens and Oracle, close your eyes.', note: 'Optional. Replaces oracle_join_sleep when the Oracle joined the aliens; falls back to oracle_join_sleep if not recorded.' },
   oracle_resp_stay_human: { say: 'Good for you. Stay on the village team.' },
   oracle_resp_werewolf_yes: { say: 'You are now on the werewolf team. You wake up with the werewolves.' },
   oracle_resp_alien_yes: { say: 'You are now on the alien team. You wake up with the aliens.' },

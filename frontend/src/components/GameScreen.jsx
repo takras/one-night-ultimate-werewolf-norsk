@@ -11,6 +11,7 @@ import { weightedRandomPick } from '../utils/weightedRandom';
 import { pickTargetFragmentSequence, playerNumberFragmentId, MAX_PLAYER_NUMBER_FRAGMENTS } from '../data/targetFragments';
 import { pickRipple, rippleSequence } from '../data/rippleEvents';
 import { blobFragmentSequence } from '../data/blobFragments';
+import { fetchAudioResponse } from '../utils/audioCache';
 import { unlockAudioContext, getAudioContext } from '../utils/audioContext';
 
 // Chance a random noise plays before/after any given step in the night phase
@@ -107,7 +108,7 @@ export default function GameScreen({ config, onGameEnd }) {
   const narrationVolumeRef = useRef(1);
   const lastNoiseIdRef = useRef(null);
   const audioCatalogRef = useRef([]);
-  const preloadedAudioRef = useRef([]);
+  const preloadQueueRef = useRef([]);
   const variantChoiceRef = useRef({});
   const oracleGuaranteedRippleRef = useRef(false);
   const oracleChoiceRef = useRef(null);
@@ -219,7 +220,7 @@ export default function GameScreen({ config, onGameEnd }) {
     const urls = new Set();
 
     catalog.forEach(a => {
-      if (a.audioType === 'random_noise' || a.audioType === 'background_music') {
+      if (a.audioType === 'random_noise') {
         urls.add(a.url);
       } else if (gamePhaseTypes.includes(a.audioType) && a.voiceId === config.voiceId) {
         urls.add(a.url);
@@ -245,13 +246,36 @@ export default function GameScreen({ config, onGameEnd }) {
       });
     });
 
-    preloadedAudioRef.current = [...urls].map(url => {
-      const audio = new Audio();
-      audio.preload = 'auto';
-      audio.src = assetUrl(url);
-      audio.load();
-      return audio;
+    // Decode into the shared buffer cache (what playback uses) instead of
+    // warming <audio> elements: otherwise the first clip waits behind
+    // dozens of parallel downloads and the game starts in silence. Clips
+    // are fetched in the order they're needed, a few at a time.
+    const ordered = [];
+    const seen = new Set();
+    const push = (url) => { if (url && !seen.has(url)) { seen.add(url); ordered.push(url); } };
+    catalog.filter(a => a.audioType === 'game_start' && a.voiceId === config.voiceId).forEach(a => push(a.url));
+    order.forEach(entry => {
+      const clipIds = narrationConfigByGroupId[entry.characterId]?.narrationVariants
+        ? [entry.characterId, ...narrationConfigByGroupId[entry.characterId].narrationVariants.map(v => v.id)]
+        : [entry.characterId];
+      catalog.forEach(a => {
+        if (clipIds.includes(a.characterId) && (a.audioType === 'activation' || a.audioType === 'end') && a.voiceId === config.voiceId) push(a.url);
+      });
     });
+    urls.forEach(push);
+    preloadQueueRef.current = ordered;
+  };
+
+  const runPreload = async () => {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const queue = [...preloadQueueRef.current];
+    const worker = async () => {
+      while (queue.length > 0 && !cancelledRef.current) {
+        try { await loadAudioBuffer(ctx, queue.shift()); } catch { /* played later via fallback */ }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
   };
 
   // Sets up the Web Audio graph so volume sliders actually work on iOS,
@@ -292,7 +316,8 @@ export default function GameScreen({ config, onGameEnd }) {
     const cache = audioBufferCacheRef.current;
     const fullUrl = assetUrl(url);
     if (cache.has(fullUrl)) return cache.get(fullUrl);
-    const response = await fetch(fullUrl);
+    const version = audioCatalogRef.current.find(a => a.url === url)?.uploadedAt;
+    const response = await fetchAudioResponse(url, version);
     const arrayBuffer = await response.arrayBuffer();
     const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
     cache.set(fullUrl, audioBuffer);
@@ -706,7 +731,17 @@ export default function GameScreen({ config, onGameEnd }) {
     return ids ? playOrder.findIndex(e => ids.includes(e.characterId)) : -1;
   };
 
-  const runNight = async () => {
+  // repeat: the night replayed by a time loop ripple. The Oracle sleeps
+  // through it - she isn't activated (or woken with her team) a second time.
+  // "Aliens and Oracle, wake up" etc.: a team-specific clip when recorded
+  // (oracle_join_wake_alien), otherwise the generic Oracle join line
+  const oracleJoinClip = (kind) => {
+    const specific = `oracle_join_${kind}_${oracleTeamRef.current}`;
+    const has = audioCatalogRef.current.some(a => a.characterId === specific && a.audioType === 'fragment' && a.voiceId === config.voiceId);
+    return has ? specific : `oracle_join_${kind}`;
+  };
+
+  const runNight = async (repeat = false) => {
     oracleTeamRef.current = null;
     forcedAlienVariantRef.current = null;
     setGamePhase('night');
@@ -714,6 +749,7 @@ export default function GameScreen({ config, onGameEnd }) {
       if (cancelledRef.current) return;
       setCurrentIndex(i);
       const entry = playOrder[i];
+      if (repeat && entry.characterId === 'oracle') continue;
 
       // Show the time they'll get once the wake-up clip is done, instead of 0
       setTimeRemaining(entry.characterId === 'oracle' ? ORACLE_SELECT_SECONDS : entry.duration);
@@ -730,7 +766,7 @@ export default function GameScreen({ config, onGameEnd }) {
 
       const oracleJoinsHere = i === oracleTeamStepIndex();
       if (oracleJoinsHere) {
-        await playFragmentClip('oracle_join_wake');
+        await playFragmentClip(oracleJoinClip('wake'));
         if (cancelledRef.current) return;
       }
 
@@ -742,7 +778,7 @@ export default function GameScreen({ config, onGameEnd }) {
       if (cancelledRef.current) return;
 
       if (oracleJoinsHere) {
-        await playFragmentClip('oracle_join_sleep');
+        await playFragmentClip(oracleJoinClip('sleep'));
         if (cancelledRef.current) return;
       }
 
@@ -761,9 +797,18 @@ export default function GameScreen({ config, onGameEnd }) {
 
   const runGameSequence = async () => {
     ensureAudioGraph();
-    startBackgroundMusic();
 
+    // Get the opening clip decoded first (it plays immediately), then start
+    // music and fetch the rest in the background
     setGamePhase('start');
+    const startClip = getAudioUrl(a => a.audioType === 'game_start' && a.voiceId === config.voiceId);
+    const ctx = getAudioContext();
+    if (startClip && ctx) {
+      try { await loadAudioBuffer(ctx, startClip.url); } catch { /* falls back in playAudioToEnd */ }
+    }
+    if (cancelledRef.current) return;
+    startBackgroundMusic();
+    runPreload();
     await playGameAudio('game_start');
     if (cancelledRef.current) return;
 
@@ -778,9 +823,8 @@ export default function GameScreen({ config, onGameEnd }) {
         variantChoiceRef.current = {};
         setOracleVariantId(null);
         setOracleChoice(null);
-        setOracleGuarantee(false);
       }
-      await runNight();
+      await runNight(nightsPlayed > 0);
       if (cancelledRef.current) return;
       nightsPlayed++;
 

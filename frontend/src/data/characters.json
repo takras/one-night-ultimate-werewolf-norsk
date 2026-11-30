@@ -440,7 +440,7 @@
       "position": null,
       "games": ["alien"],
       "narrationVariants": [
-        { "id": "rascal_troublemaker", "norwegianName": "Rakker (Bråkmaker-variant)", "name": "Rascal (Troublemaker variant)", "weight": 40 },
+        { "id": "rascal_troublemaker", "norwegianName": "Rakker (Bråkmaker-variant)", "name": "Rascal (Troublemaker variant)", "weight": 40, "targetType": "swap_pair" },
         { "id": "rascal_robber", "norwegianName": "Rakker (Røver-variant)", "name": "Rascal (Robber variant)", "weight": 30, "targetType": "single" },
         { "id": "rascal_witch", "norwegianName": "Rakker (Heks-variant)", "name": "Rascal (Witch variant)", "weight": 30, "targetType": "single" },
         { "id": "rascal_village_idiot", "norwegianName": "Rakker (Landsbyidiot-variant)", "name": "Rascal (Village Idiot variant)", "weight": 0 },

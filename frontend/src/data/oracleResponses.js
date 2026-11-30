@@ -12,6 +12,8 @@ export const ORACLE_SELECT_SECONDS = 5;
 export const ORACLE_RESPONSES = [
   { id: 'oracle_join_wake', label: 'Orakel: våkner sammen med laget sitt', script: 'Orakel, våkn opp og bli med laget ditt.' },
   { id: 'oracle_join_sleep', label: 'Orakel: lukker øynene (etter lagbytte)', script: 'Orakel, lukk øynene.' },
+  { id: 'oracle_join_wake_alien', label: 'Orakel: våkner sammen med romvesnene', script: 'Romvesner og Orakel, våkn opp.' },
+  { id: 'oracle_join_sleep_alien', label: 'Orakel: lukker øynene sammen med romvesnene', script: 'Romvesner og Orakel, lukk øynene.' },
   { id: 'oracle_resp_stay_human', label: 'Orakel: blir på menneske-laget', script: 'Bra for deg. Bli værende på menneske-laget.' },
   { id: 'oracle_resp_werewolf_yes', label: 'Orakel: bytter til varulv-laget', script: 'Du er nå på varulv-laget. Du våkner sammen med varulvene.' },
   { id: 'oracle_resp_alien_yes', label: 'Orakel: bytter til romvesen-laget', script: 'Du er nå på romvesen-laget. Du våkner sammen med romvesnene.' },

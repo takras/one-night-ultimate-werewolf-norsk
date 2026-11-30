@@ -48,6 +48,16 @@ export function pickTargetFragmentId(targetType) {
 // cardCount is how many cards the role may view (Psychic: 1, or 2 via the
 // randomization screen); maxPlayer is the highest seat number in the game.
 export function pickTargetFragmentSequence(targetType, cardCount = 1, maxPlayer = 0) {
+  // Rascal (Troublemaker): "players who can be swapped are" + two seats
+  if (targetType === 'swap_pair') {
+    if (maxPlayer < 2) return [];
+    const pool = Array.from({ length: Math.min(maxPlayer, MAX_PLAYER_NUMBER_FRAGMENTS) }, (_, i) => i + 1);
+    const picked = [];
+    while (picked.length < 2 && pool.length > 0) {
+      picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    }
+    return ['ripple_connector_swap', ...picked.map(playerNumberFragmentId)];
+  }
   if (targetType !== 'psychic') return [pickTargetFragmentId(targetType)];
 
   const options = PSYCHIC_TARGET_IDS.length + (maxPlayer >= cardCount ? 1 : 0);

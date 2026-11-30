@@ -23,6 +23,14 @@ export function buildPlayOrder(selectedIds, baseDuration, complexCharacters) {
   const selectedSet = new Set(selectedIds);
   const addedGroups = new Set();
 
+  // The team's shared wake-up ("Werewolves, wake up" / "Aliens, wake up")
+  // happens whenever at least one role of that team is in the game, even
+  // if it's only a special one (Alpha/Mystic/Dream Wolf, Groob/Zerb, ...)
+  const WOLF_ROLES = ['varulv_1', 'varulv_2', 'alfa_ulv', 'mystisk_ulv', 'droemme_ulv'];
+  const ALIEN_ROLES = ['alien_1', 'alien_2', 'groob_alien', 'zerb', 'synthetic_alien'];
+  if (WOLF_ROLES.some((id) => selectedSet.has(id))) selectedSet.add('varulv_1');
+  if (ALIEN_ROLES.some((id) => selectedSet.has(id))) selectedSet.add('alien_1');
+
   // Iterate through play order positions
   characterConfig.playOrder.forEach((entry) => {
     const position = entry.position;
@@ -42,10 +50,12 @@ export function buildPlayOrder(selectedIds, baseDuration, complexCharacters) {
           .some((id) => complexCharacters.includes(id));
         const duration = isComplex ? baseDuration * 2 : baseDuration;
 
+        // Groob and Zerb share one night step - show it as "Groob & Zerb"
+        const isGroobZerb = groupId === 'groob_alien';
         order.push({
           characterId: groupId,
-          characterName: character.norwegianName,
-          characterNameEnglish: character.name,
+          characterName: isGroobZerb ? 'Groob & Zerb' : character.norwegianName,
+          characterNameEnglish: isGroobZerb ? 'Groob & Zerb' : character.name,
           image: character.image,
           position: position,
           duration: duration,
