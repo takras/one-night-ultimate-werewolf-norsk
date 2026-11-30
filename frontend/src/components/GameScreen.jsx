@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import './GameScreen.css';
 import { useTranslation } from '../i18n.jsx';
 import { buildPlayOrder } from '../utils/playOrder';
-import { trimBounds, loudnessGain } from '../utils/trimSilence';
+import { trimBounds } from '../utils/trimSilence';
 import { ORACLE_SELECT_SECONDS, oracleOptionValues, oracleResponseSequence } from '../data/oracleResponses';
 import { getAudioCatalog } from '../data/audioCatalog';
 import { assetUrl } from '../utils/assetUrl';
@@ -78,6 +78,7 @@ export default function GameScreen({ config, onGameEnd }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [paused, setPaused] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [musicTracks, setMusicTracks] = useState([]);
@@ -119,6 +120,7 @@ export default function GameScreen({ config, onGameEnd }) {
   const narrationGainRef = useRef(null);
   const musicGainRef = useRef(null);
   const musicDuckedRef = useRef(false);
+  const pausedRef = useRef(false);
   const duckTimerRef = useRef(null);
   const audioBufferCacheRef = useRef(new Map());
   const currentBufferSourceRef = useRef(null);
@@ -148,6 +150,8 @@ export default function GameScreen({ config, onGameEnd }) {
       document.removeEventListener('pointerdown', reacquireWakeLock);
       cancelledRef.current = true;
       clearTimeout(duckTimerRef.current);
+      pausedRef.current = false;
+      getAudioContext()?.resume().catch(() => {});
       releaseWakeLock();
       if (timerIntervalRef.current) {
         clearInterval(timerIntervalRef.current);
@@ -384,7 +388,10 @@ export default function GameScreen({ config, onGameEnd }) {
       audio.onended = finish;
       audio.onerror = finish;
       // Safety net in case 'ended' never fires for some reason
-      safetyTimeout = setTimeout(finish, 30000);
+      const armSafety = (ms) => {
+        safetyTimeout = setTimeout(() => (pausedRef.current ? armSafety(1000) : finish()), ms);
+      };
+      armSafety(30000);
 
       audio.play().catch((err) => {
         console.warn('Could not autoplay audio:', err);
@@ -421,9 +428,7 @@ export default function GameScreen({ config, onGameEnd }) {
 
       const source = ctx.createBufferSource();
       source.buffer = buffer;
-      const clipGain = ctx.createGain();
-      clipGain.gain.value = loudnessGain(buffer);
-      source.connect(clipGain).connect(narrationGainRef.current);
+      source.connect(narrationGainRef.current);
 
       let settled = false;
       let safetyTimeout;
@@ -445,7 +450,10 @@ export default function GameScreen({ config, onGameEnd }) {
       pendingAudioResolveRef.current = finish;
       source.onended = finish;
       // Safety net in case 'ended' never fires for some reason
-      safetyTimeout = setTimeout(finish, (buffer.duration + 5) * 1000);
+      const armSafety = (ms) => {
+        safetyTimeout = setTimeout(() => (pausedRef.current ? armSafety(1000) : finish()), ms);
+      };
+      armSafety((buffer.duration + 5) * 1000);
 
       currentBufferSourceRef.current = source;
       if (trim) {
@@ -572,6 +580,26 @@ export default function GameScreen({ config, onGameEnd }) {
     musicPlaylistRef.current = [...tracks].sort(() => Math.random() - 0.5);
     musicIndexRef.current = 0;
     playCurrentMusicTrack();
+  };
+
+  // Pause freezes everything: the audio clock (so a clip resumes mid-word),
+  // the music, the on-screen timer and the safety timeouts
+  const togglePause = () => {
+    const next = !pausedRef.current;
+    pausedRef.current = next;
+    setPaused(next);
+    const ctx = getAudioContext();
+    const music = backgroundMusicRef.current;
+    const narration = audioRef.current;
+    if (next) {
+      ctx?.suspend().catch(() => {});
+      music?.pause();
+      narration?.pause();
+    } else {
+      ctx?.resume().catch(() => {});
+      if (musicEnabledRef.current && music?.src) music.play().catch(() => {});
+      if (narration?.src && !narration.ended) narration.play().catch(() => {});
+    }
   };
 
   const toggleMusic = () => {
@@ -724,6 +752,7 @@ export default function GameScreen({ config, onGameEnd }) {
       let remaining = seconds;
       pendingCountdownResolveRef.current = resolve;
       timerIntervalRef.current = setInterval(() => {
+        if (pausedRef.current) return;
         remaining -= 1;
         setTimeRemaining(Math.max(0, remaining));
         if (remaining <= 0) {
@@ -1082,6 +1111,10 @@ export default function GameScreen({ config, onGameEnd }) {
     <div className="game-screen">
       {renderPhaseContent()}
 
+      {paused && gamePhase !== 'complete' && (
+        <div className="pause-banner">⏸ {t('gamePaused')}</div>
+      )}
+
       {gamePhase !== 'complete' && (
         <button
           className="back-to-home-button"
@@ -1094,6 +1127,13 @@ export default function GameScreen({ config, onGameEnd }) {
 
       {gamePhase !== 'complete' && (
         <div className="playback-controls">
+          <button
+            className={`pause-button ${paused ? 'paused' : ''}`}
+            onClick={togglePause}
+            title={paused ? t('resumeGame') : t('pauseGame')}
+          >
+            {paused ? `▶ ${t('resumeGame')}` : `⏸ ${t('pauseGame')}`}
+          </button>
           <div className="volume-control">
             <span className="volume-icon" title={t('narrationVolume')}>🗣️</span>
             <input

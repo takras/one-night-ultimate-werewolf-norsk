@@ -1,3 +1,4 @@
+import { MAX_PLAYER_NUMBER_FRAGMENTS } from './targetFragments';
 // The Oracle's question is shown on screen with answer buttons (see
 // GameScreen). The Oracle has ORACLE_SELECT_SECONDS to pick; picking early
 // changes nothing (the step always takes the full time, so nobody can tell
@@ -7,6 +8,10 @@
 // role's normal action time.
 
 export const ORACLE_SELECT_SECONDS = 5;
+
+// Seat numbers are spoken with the recorded player_N clips, so the Oracle
+// can only be offered (or sent to) seats that have a recording
+const spokenSeats = (maxPlayer) => Math.min(Math.max(1, maxPlayer), MAX_PLAYER_NUMBER_FRAGMENTS);
 
 // Every clip the Oracle step can play, for the admin panel and scripts
 export const ORACLE_RESPONSES = [
@@ -52,7 +57,7 @@ export function oracleOptionValues(variantId, maxPlayer) {
   if (variantId === 'oracle_even_odd') return ['even', 'odd'];
   if (variantId === 'oracle_number') return Array.from({ length: 10 }, (_, i) => String(i + 1));
   if (variantId === 'oracle_player_number') {
-    return Array.from({ length: Math.max(1, maxPlayer) }, (_, i) => String(i + 1));
+    return Array.from({ length: spokenSeats(maxPlayer) }, (_, i) => String(i + 1));
   }
   return ['yes', 'no'];
 }
@@ -81,8 +86,9 @@ export function oracleResponseSequence(variantId, choice, maxPlayer) {
     case 'oracle_player_number': {
       // Sometimes the app sends the Oracle to a different card than asked
       let n = Number(choice);
-      if (maxPlayer > 1 && Math.random() < 0.3) {
-        const others = Array.from({ length: maxPlayer }, (_, i) => i + 1).filter(x => x !== n);
+      const seats = spokenSeats(maxPlayer);
+      if (seats > 1 && Math.random() < 0.3) {
+        const others = Array.from({ length: seats }, (_, i) => i + 1).filter(x => x !== n);
         n = pick(others);
       }
       return ['oracle_resp_player_see', `player_${n}`];

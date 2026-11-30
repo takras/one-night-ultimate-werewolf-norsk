@@ -27,33 +27,3 @@ export function trimBounds(buffer) {
   };
 }
 
-// ---- Loudness normalisation ----
-// Recordings come in at very different levels. Each clip is played with a
-// gain that brings its speech (samples above the silence gate) to a common
-// RMS level, capped so the peaks never clip. Non-destructive, like trimming.
-const TARGET_RMS = 0.14; // about -17 dBFS
-const MAX_GAIN = 8;
-const PEAK_CEILING = 0.95;
-const gainCache = new WeakMap();
-
-export function loudnessGain(buffer) {
-  if (gainCache.has(buffer)) return gainCache.get(buffer);
-  let sumSquares = 0;
-  let counted = 0;
-  let peak = 0;
-  for (let c = 0; c < buffer.numberOfChannels; c++) {
-    const data = buffer.getChannelData(c);
-    for (let i = 0; i < data.length; i++) {
-      const v = Math.abs(data[i]);
-      if (v > peak) peak = v;
-      if (v > SILENCE_THRESHOLD) { sumSquares += v * v; counted++; }
-    }
-  }
-  let gain = 1;
-  if (counted > 0 && peak > 0) {
-    const rms = Math.sqrt(sumSquares / counted);
-    gain = Math.min(TARGET_RMS / rms, PEAK_CEILING / peak, MAX_GAIN);
-  }
-  gainCache.set(buffer, gain);
-  return gain;
-}

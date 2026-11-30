@@ -268,7 +268,12 @@
 
 .oracle-ripple-buttons {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
+  max-width: 100%;
+  padding: 0 12px;
+  box-sizing: border-box;
 }
 
 .oracle-ripple-button {
@@ -514,5 +519,44 @@
 
   .character-name {
     font-size: 1.3rem;
+  }
+}
+
+.pause-button {
+  background: var(--accent-primary, #f0a040);
+  color: #111;
+  border: none;
+  border-radius: 20px;
+  padding: 8px 16px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pause-button.paused {
+  background: #4caf50;
+  color: #fff;
+}
+
+.pause-banner {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  background: rgba(20, 25, 40, 0.92);
+  border: 1px solid rgba(var(--accent-primary-rgb), 0.6);
+  border-radius: 24px;
+  padding: 8px 20px;
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 768px) {
+  .playback-controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100vw - 20px);
   }
 }

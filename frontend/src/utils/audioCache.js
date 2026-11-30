@@ -4,7 +4,7 @@ import { assetUrl } from './assetUrl';
 // a replay - or the next visit - never waits on the network. Entries are
 // keyed by URL + the recording's uploadedAt stamp, so re-recording a clip
 // (same filename) gets a fresh download instead of the stale copy.
-const CACHE_NAME = 'one-night-audio-v1';
+const CACHE_NAME = 'one-night-audio-v2';
 
 const isRemote = (fullUrl) => !/^(blob:|data:)/.test(fullUrl);
 
