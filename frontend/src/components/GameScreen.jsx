@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import './GameScreen.css';
 import { useTranslation } from '../i18n.jsx';
 import { buildPlayOrder } from '../utils/playOrder';
-import { trimBounds } from '../utils/trimSilence';
+import { trimBounds, loudnessGain } from '../utils/trimSilence';
 import { ORACLE_SELECT_SECONDS, oracleOptionValues, oracleResponseSequence } from '../data/oracleResponses';
 import { getAudioCatalog } from '../data/audioCatalog';
 import { assetUrl } from '../utils/assetUrl';
@@ -118,6 +118,8 @@ export default function GameScreen({ config, onGameEnd }) {
   const forcedAlienVariantRef = useRef(null);
   const narrationGainRef = useRef(null);
   const musicGainRef = useRef(null);
+  const musicDuckedRef = useRef(false);
+  const duckTimerRef = useRef(null);
   const audioBufferCacheRef = useRef(new Map());
   const currentBufferSourceRef = useRef(null);
 
@@ -145,6 +147,7 @@ export default function GameScreen({ config, onGameEnd }) {
       document.removeEventListener('visibilitychange', reacquireWakeLock);
       document.removeEventListener('pointerdown', reacquireWakeLock);
       cancelledRef.current = true;
+      clearTimeout(duckTimerRef.current);
       releaseWakeLock();
       if (timerIntervalRef.current) {
         clearInterval(timerIntervalRef.current);
@@ -324,6 +327,31 @@ export default function GameScreen({ config, onGameEnd }) {
     return audioBuffer;
   };
 
+  // Background music dips while a narration clip plays. The release is
+  // delayed a moment so back-to-back clips don't make the music pump.
+  const MUSIC_DUCK_FACTOR = 0.35;
+  const applyMusicLevel = () => {
+    const level = musicVolumeRef.current * (musicDuckedRef.current ? MUSIC_DUCK_FACTOR : 1);
+    const ctx = getAudioContext();
+    if (musicGainRef.current && ctx) {
+      musicGainRef.current.gain.setTargetAtTime(level, ctx.currentTime, 0.2);
+    } else if (backgroundMusicRef.current) {
+      backgroundMusicRef.current.volume = level;
+    }
+  };
+  const duckMusic = (on) => {
+    clearTimeout(duckTimerRef.current);
+    if (on) {
+      musicDuckedRef.current = true;
+      applyMusicLevel();
+    } else {
+      duckTimerRef.current = setTimeout(() => {
+        musicDuckedRef.current = false;
+        applyMusicLevel();
+      }, 700);
+    }
+  };
+
   // Fallback narration playback via the plain <audio> element - used when
   // Web Audio isn't available, or a clip fails to fetch/decode. Volume
   // control is best-effort here (broken on iOS, fine everywhere else).
@@ -344,12 +372,14 @@ export default function GameScreen({ config, onGameEnd }) {
         audio.onended = null;
         audio.onerror = null;
         clearTimeout(safetyTimeout);
+        duckMusic(false);
         if (pendingAudioResolveRef.current === finish) {
           pendingAudioResolveRef.current = null;
         }
         resolve();
       };
 
+      duckMusic(true);
       pendingAudioResolveRef.current = finish;
       audio.onended = finish;
       audio.onerror = finish;
@@ -391,7 +421,9 @@ export default function GameScreen({ config, onGameEnd }) {
 
       const source = ctx.createBufferSource();
       source.buffer = buffer;
-      source.connect(narrationGainRef.current);
+      const clipGain = ctx.createGain();
+      clipGain.gain.value = loudnessGain(buffer);
+      source.connect(clipGain).connect(narrationGainRef.current);
 
       let settled = false;
       let safetyTimeout;
@@ -399,6 +431,7 @@ export default function GameScreen({ config, onGameEnd }) {
         if (settled) return;
         settled = true;
         clearTimeout(safetyTimeout);
+        duckMusic(false);
         if (currentBufferSourceRef.current === source) {
           currentBufferSourceRef.current = null;
         }
@@ -408,6 +441,7 @@ export default function GameScreen({ config, onGameEnd }) {
         resolve();
       };
 
+      duckMusic(true);
       pendingAudioResolveRef.current = finish;
       source.onended = finish;
       // Safety net in case 'ended' never fires for some reason
@@ -559,11 +593,7 @@ export default function GameScreen({ config, onGameEnd }) {
     setMusicVolume(vol);
     musicVolumeRef.current = vol;
     unlockAudioContext();
-    if (musicGainRef.current) {
-      musicGainRef.current.gain.value = vol;
-    } else {
-      backgroundMusicRef.current.volume = vol;
-    }
+    applyMusicLevel();
   };
 
   const handleNarrationVolumeChange = (e) => {

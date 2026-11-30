@@ -177,7 +177,7 @@ export const CHARACTER_SCRIPTS = {
   },
   blob: {
     activation:
-      'Blobb, våkn opp. [Kun denne åpningslinjen - hvem som blir del av blobben spleises automatisk inn etterpå fra egne fragment-opptak (Lydkategori: «Målfraser (tilfeldige spillere)», gruppen med Blobb-fraser). Antall andre i blobben: 3 spillere 0, 4 spillere 1, 5-6 spillere 2, 7-8 spillere 3, 9+ spillere 4. Er antallet partall, kan de også deles likt på begge sider.]',
+      'Blobb, ikke våkn opp, men... [Kun denne åpningslinjen - hvem som blir del av blobben spleises automatisk inn etterpå fra egne fragment-opptak (Lydkategori: «Målfraser (tilfeldige spillere)», gruppen med Blobb-fraser). Antall andre i blobben: 3 spillere 0, 4 spillere 1, 5-6 spillere 2, 7-8 spillere 3, 9+ spillere 4. Er antallet partall, kan de også deles likt på begge sider.]',
     end: '[Ingen egen "slutt"-lyd trengs - avslutningslinjen er del av fragment-sekvensen over.]',
   },
   mortician: {

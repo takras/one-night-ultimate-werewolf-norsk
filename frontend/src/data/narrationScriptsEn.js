@@ -76,7 +76,7 @@ const ROLES = {
   rascal: { who: 'Rascal', a: 'Rascal, wake up.' },
   exposer: { who: 'Exposer', a: 'Exposer, wake up.' },
   blob: {
-    a: 'Blob, wake up.',
+    a: "Blob, don't wake up, but",
     n: 'Only this opening line. Who joins the Blob is spliced on afterwards from the "Blob phrases" clips. There is no separate end line.',
   },
   mortician: { who: 'Mortician', a: 'Mortician, wake up.' },
