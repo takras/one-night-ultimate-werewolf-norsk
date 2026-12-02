@@ -1,0 +1,11 @@
+{
+  "name": "One Night Ultimate Werewolf",
+  "short_name": "Werewolf",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdd835",
+  "theme_color": "#fdd835",
+  "icons": [
+    { "src": "/favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
