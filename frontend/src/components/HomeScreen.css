@@ -422,17 +422,89 @@
   }
 }
 
+/* Mobile-only pieces (cog menu content, tray start button) */
+.mobile-menu-head,
+.mobile-menu-extras,
+.tray-start {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .home-screen {
-    padding: 15px;
+    padding: 12px;
+    padding-bottom: 72px;
   }
 
   .home-content {
     grid-template-columns: 1fr;
   }
 
+  /* Settings live in a full-screen sheet opened by the cogwheel */
   .settings-panel {
-    position: static;
+    display: none;
+  }
+
+  .settings-panel.mobile-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    border-radius: 0;
+    border: none;
+    overflow-y: auto;
+    background: rgba(15, 20, 32, 0.98);
+  }
+
+  .mobile-menu-head {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .mobile-menu-close {
+    padding: 4px 12px;
+    font-size: 1.3rem;
+    color: #e0e0e0;
+    background: transparent;
+    border: 1px solid rgba(var(--accent-primary-rgb), 0.5);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .mobile-menu-extras {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid rgba(var(--accent-primary-rgb), 0.3);
+  }
+
+  .settings-panel .start-button-container,
+  .settings-panel .selection-info {
+    display: none;
+  }
+
+  .tray-start {
+    display: block;
+    order: 2;
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .tray-start.enabled {
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+  }
+
+  .tray-start.disabled {
+    background: rgba(100, 100, 100, 0.3);
+    color: #999;
   }
 
   .grid {
@@ -446,6 +518,70 @@
 
   .character-info h3 {
     font-size: 0.8rem;
+  }
+}
+
+/* Phones (iPhone 16 = 393px): exactly 4 role cards per row */
+@media (max-width: 480px) {
+  .home-screen {
+    padding: 10px;
+    padding-bottom: 72px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .character-card {
+    border-width: 1px;
+  }
+
+  .character-info {
+    padding: 4px 2px;
+  }
+
+  .character-info h3 {
+    font-size: 0.62rem;
+    line-height: 1.15;
+    hyphens: auto;
+  }
+
+  .selection-badge {
+    width: 16px;
+    height: 16px;
+    top: 2px;
+    right: 2px;
+    font-size: 0.65rem;
+  }
+
+  .complexity-toggle {
+    padding: 3px;
+  }
+
+  .complexity-toggle label {
+    gap: 3px;
+    font-size: 0.55rem;
+    line-height: 1.1;
+  }
+
+  .complexity-toggle input {
+    width: 11px;
+    height: 11px;
+    margin: 0;
+    flex: 0 0 auto;
+  }
+
+  .game-filter {
+    gap: 8px;
+  }
+
+  .game-filter-button {
+    width: calc((100% - 16px) / 3);
+  }
+
+  .character-card:hover {
+    transform: none;
   }
 }
 

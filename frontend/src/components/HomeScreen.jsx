@@ -51,6 +51,9 @@ export default function HomeScreen({
   onComplexCharactersChange: setComplexCharacters,
   selectedGames,
   onSelectedGamesChange: setSelectedGames,
+  menuOpen = false,
+  onMenuClose,
+  menuExtras,
 }) {
   const { t, language } = useTranslation();
 
@@ -209,7 +212,11 @@ export default function HomeScreen({
   return (
     <div className="home-screen">
       <div className="home-content">
-        <section className="settings-panel">
+        <section className={`settings-panel ${menuOpen ? 'mobile-open' : ''}`}>
+          <div className="mobile-menu-head">
+            <button type="button" className="mobile-menu-close" onClick={onMenuClose} aria-label={t('closeMenu')}>✕</button>
+          </div>
+          <div className="mobile-menu-extras">{menuExtras}</div>
           <h2>{t('gameSettings')}</h2>
 
           <div className="setting-group">
@@ -404,6 +411,14 @@ export default function HomeScreen({
             </svg>
             <span className="player-count-number">{playerCount}</span>
           </span>
+          <button
+            type="button"
+            className={`tray-start ${canStart ? 'enabled' : 'disabled'}`}
+            onClick={handleStartGame}
+            disabled={!canStart}
+          >
+            {t('startGame')}
+          </button>
           <div className="selected-tray-list">
             {selectedCharacters.map((id, idx) => {
               const character = allCharacters.find(c => c.id === id);

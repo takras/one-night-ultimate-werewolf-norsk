@@ -96,22 +96,60 @@
   animation: fadeIn 0.5s ease-in;
 }
 
+/* Cogwheel menu: only used on narrow screens */
+.menu-toggle,
+.mobile-menu-dropdown {
+  display: none;
+}
+
 @media (max-width: 768px) {
+  .app-header {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
   .app-header h1 {
-    font-size: 1.8rem;
+    font-size: 1.3rem;
+    line-height: 1.1;
+  }
+
+  .app-title {
+    gap: 8px;
+    min-width: 0;
   }
 
   .app-logo {
-    height: 36px;
-    width: 36px;
+    height: 32px;
+    width: 32px;
   }
 
-  .app-header {
-    flex-direction: column;
-    gap: 15px;
+  .header-controls {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: block;
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    font-size: 1.4rem;
+    line-height: 1;
+    background: rgba(var(--accent-primary-rgb), 0.2);
+    border: 2px solid var(--accent-primary);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .mobile-menu-dropdown {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(20, 25, 40, 0.97);
+    border-bottom: 1px solid var(--accent-primary);
   }
 
   .admin-toggle {
-    width: 100%;
+    padding: 6px 12px;
   }
 }

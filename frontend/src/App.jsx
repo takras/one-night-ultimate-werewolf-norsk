@@ -19,6 +19,7 @@ function App() {
   const [selectedCharacters, setSelectedCharacters] = useState([]);
   const [complexCharacters, setComplexCharacters] = useState([]);
   const [selectedGames, setSelectedGames] = useState(['werewolf']);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { language, changeLanguage, t } = useTranslation();
 
   const handleStartGame = (selectedCharacters, duration, complexCharacters, discussionDuration, voiceId) => {
@@ -37,9 +38,47 @@ function App() {
     setGameConfig(null);
   };
 
-  const handleAdminToggle = () => {
-    setCurrentScreen(currentScreen === 'admin' ? 'home' : 'admin');
+  const toggleScreen = (screen) => {
+    setMenuOpen(false);
+    setCurrentScreen(currentScreen === screen ? 'home' : screen);
   };
+
+  const controls = (
+    <>
+      <div className="language-switcher">
+        <button
+          className={`flag-button ${language === 'no' ? 'active' : ''}`}
+          onClick={() => changeLanguage('no')}
+          title="Norsk"
+        >
+          🇳🇴
+        </button>
+        <button
+          className={`flag-button ${language === 'en' ? 'active' : ''}`}
+          onClick={() => changeLanguage('en')}
+          title="English"
+        >
+          🇬🇧
+        </button>
+      </div>
+      <button
+        className="admin-toggle"
+        onClick={() => toggleScreen('voices')}
+        title={language === 'no' ? 'Spill inn din egen stemme' : 'Record your own voice'}
+      >
+        🎙️
+      </button>
+      {AdminPanel && (
+        <button
+          className="admin-toggle"
+          onClick={() => toggleScreen('admin')}
+          title="Admin"
+        >
+          {t('adminButton')}
+        </button>
+      )}
+    </>
+  );
 
   return (
     <div className="app">
@@ -48,41 +87,21 @@ function App() {
           <img src={assetUrl('logo-alfa.png')} alt="" className="app-logo" />
           <h1>{t('appTitle')}</h1>
         </div>
-        <div className="header-controls">
-          <div className="language-switcher">
-            <button
-              className={`flag-button ${language === 'no' ? 'active' : ''}`}
-              onClick={() => changeLanguage('no')}
-              title="Norsk"
-            >
-              🇳🇴
-            </button>
-            <button
-              className={`flag-button ${language === 'en' ? 'active' : ''}`}
-              onClick={() => changeLanguage('en')}
-              title="English"
-            >
-              🇬🇧
-            </button>
-          </div>
-          <button
-            className="admin-toggle"
-            onClick={() => setCurrentScreen(currentScreen === 'voices' ? 'home' : 'voices')}
-            title={language === 'no' ? 'Spill inn din egen stemme' : 'Record your own voice'}
-          >
-            🎙️
-          </button>
-          {AdminPanel && (
-            <button
-              className="admin-toggle"
-              onClick={handleAdminToggle}
-              title="Admin"
-            >
-              {t('adminButton')}
-            </button>
-          )}
-        </div>
+        <div className="header-controls">{controls}</div>
+        <button
+          type="button"
+          className="menu-toggle"
+          onClick={() => setMenuOpen(o => !o)}
+          aria-label={t('menuLabel')}
+          aria-expanded={menuOpen}
+        >
+          ⚙️
+        </button>
       </div>
+
+      {menuOpen && currentScreen !== 'home' && (
+        <div className="mobile-menu-dropdown">{controls}</div>
+      )}
 
       <div className="app-content">
         {currentScreen === 'home' && (
@@ -94,6 +113,9 @@ function App() {
             onComplexCharactersChange={setComplexCharacters}
             selectedGames={selectedGames}
             onSelectedGamesChange={setSelectedGames}
+            menuOpen={menuOpen}
+            onMenuClose={() => setMenuOpen(false)}
+            menuExtras={controls}
           />
         )}
         {currentScreen === 'game' && gameConfig && (
