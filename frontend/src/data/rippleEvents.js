@@ -14,6 +14,9 @@
 // one ripple are distinct. `playerCount: [min, max]` instead means "a random
 // number of seats in that range" (the wiki says "some players").
 //
+// action: someone has to do something once the targets are announced, so a
+// role-length countdown follows.
+//
 // The "action" ripples (Steal, Witch, ...) do NOT require the matching role
 // to be in the game: the app just tells a seated player to perform it.
 
@@ -28,19 +31,19 @@ export const RIPPLE_EVENTS = [
   { id: 'ripple_one_minute', norwegianLabel: '1 minutt igjen', weight: 5 },
   { id: 'ripple_time_loop', norwegianLabel: 'Tidssløyfe', weight: 5 },
   { id: 'ripple_time_loop_one_awake', norwegianLabel: 'Tidssløyfe - én spiller holder øynene åpne', weight: 5, sequence: ['player'] },
-  { id: 'ripple_insomniac', norwegianLabel: 'Søvnløs - se eget kort (1-3 spillere)', weight: 5, playerCount: [1, 3] },
+  { id: 'ripple_insomniac', action: true, norwegianLabel: 'Søvnløs - se eget kort (1-3 spillere)', weight: 5, playerCount: [1, 3] },
   { id: 'ripple_may_not_speak', norwegianLabel: 'Ikke lov å snakke (1-3 spillere)', weight: 5, playerCount: [1, 3] },
   { id: 'ripple_face_away', norwegianLabel: 'Snu deg bort (1-3 spillere)', weight: 5, playerCount: [1, 3] },
-  { id: 'ripple_troublemaker', norwegianLabel: 'Bråkmaker-handling', weight: 5, sequence: ['player', 'ripple_connector_swap', 'player', 'player'] },
-  { id: 'ripple_steal', norwegianLabel: 'Røver-handling', weight: 5, sequence: ['player', 'ripple_connector_target', 'player'] },
-  { id: 'ripple_witch', norwegianLabel: 'Heks-handling', weight: 5, sequence: ['player', 'ripple_connector_target', 'player'] },
-  { id: 'ripple_view_one', norwegianLabel: 'Mystisk ulv-handling (se ett kort)', weight: 5, sequence: ['player', 'ripple_connector_target', 'player'] },
-  { id: 'ripple_view_two', norwegianLabel: 'Se to kort', weight: 5, sequence: ['player', 'ripple_connector_targets', 'player', 'player'] },
-  { id: 'ripple_reveal', norwegianLabel: 'Trollmann-handling (flipp et kort)', weight: 5, sequence: ['player', 'ripple_connector_target', 'player'] },
-  { id: 'ripple_dual_view', norwegianLabel: 'To spillere ser på samme kort', weight: 5, sequence: ['player', 'player', 'ripple_connector_target', 'player'] },
+  { id: 'ripple_troublemaker', action: true, norwegianLabel: 'Bråkmaker-handling', weight: 5, sequence: ['player', 'ripple_connector_swap', 'player', 'player'] },
+  { id: 'ripple_steal', action: true, norwegianLabel: 'Røver-handling', weight: 5, sequence: ['player', 'ripple_connector_target', 'player'] },
+  { id: 'ripple_witch', action: true, norwegianLabel: 'Heks-handling', weight: 5, sequence: ['player', 'ripple_connector_target', 'player'] },
+  { id: 'ripple_view_one', action: true, norwegianLabel: 'Mystisk ulv-handling (se ett kort)', weight: 5, sequence: ['player', 'ripple_connector_target', 'player'] },
+  { id: 'ripple_view_two', action: true, norwegianLabel: 'Se to kort', weight: 5, sequence: ['player', 'ripple_connector_targets', 'player', 'player'] },
+  { id: 'ripple_reveal', action: true, norwegianLabel: 'Trollmann-handling (flipp et kort)', weight: 5, sequence: ['player', 'ripple_connector_target', 'player'] },
+  { id: 'ripple_dual_view', action: true, norwegianLabel: 'To spillere ser på samme kort', weight: 5, sequence: ['player', 'player', 'ripple_connector_target', 'player'] },
   { id: 'ripple_two_hand_vote', norwegianLabel: 'To-hånds stemme (1-3 spillere)', weight: 5, playerCount: [1, 3] },
-  { id: 'ripple_dual_shuffle', norwegianLabel: 'Vis og bland kort (2 spillere)', weight: 5, sequence: ['player', 'player'] },
-  { id: 'ripple_drunk', norwegianLabel: 'Dranker-handling', weight: 5, sequence: ['player'] },
+  { id: 'ripple_dual_shuffle', action: true, norwegianLabel: 'Vis og bland kort (2 spillere)', weight: 5, sequence: ['player', 'player'] },
+  { id: 'ripple_drunk', action: true, norwegianLabel: 'Dranker-handling', weight: 5, sequence: ['player'] },
 
   // 0% by default per the wiki - raise the weight to enable. (The wiki's
   // "Repeat Role" ripple is not implemented: it needs a clip per role name.)

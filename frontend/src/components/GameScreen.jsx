@@ -489,7 +489,7 @@ export default function GameScreen({ config, onGameEnd }) {
 
     if (narrationConfig.narrationVariants) {
       let variant = variantChoiceRef.current[stepIndex];
-      if (audioType === 'activation' || !variant) {
+      if (!variant) {
         variant = (audioType === 'activation' && characterId === 'alien' && forcedAlienVariantRef.current
           && narrationConfig.narrationVariants.find(v => v.id === forcedAlienVariantRef.current))
           || pickEligibleVariant(narrationConfig, config.selectedCharacters);
@@ -502,11 +502,14 @@ export default function GameScreen({ config, onGameEnd }) {
     return { clipId: characterId, targetType: audioType === 'activation' ? narrationConfig.targetType : null };
   };
 
-  const playCharacterAudio = async (characterId, audioType, stepIndex) => {
+  // replacementId: a fragment to play instead of the role's own clip (the
+  // target phrases are still spliced on after it)
+  const playCharacterAudio = async (characterId, audioType, stepIndex, replacementId = null) => {
     const { clipId, targetType, cardCount } = resolveActivationClip(characterId, audioType, stepIndex);
 
-    let audioFile = getAudioUrl(
-      a => a.characterId === clipId && a.audioType === audioType && a.voiceId === config.voiceId
+    let audioFile = getAudioUrl(replacementId
+      ? a => a.characterId === replacementId && a.audioType === 'fragment' && a.voiceId === config.voiceId
+      : a => a.characterId === clipId && a.audioType === audioType && a.voiceId === config.voiceId
     );
     // Fall back to the base role's clip if this variant has no recording
     // for this audio type yet (e.g. no variant-specific "end" line - the
@@ -701,10 +704,10 @@ export default function GameScreen({ config, onGameEnd }) {
   const TIME_LOOP_RIPPLE_IDS = ['ripple_time_loop', 'ripple_time_loop_one_awake'];
   const ALIEN_TEAM_IDS = ['alien_1', 'alien_2', 'groob_alien', 'zerb'];
 
-  const maybePlayRipple = async (excludeIds = []) => {
+  const maybePlayRipple = async () => {
     if (!config.selectedCharacters.some(id => ALIEN_TEAM_IDS.includes(id))) return null;
 
-    const ripple = pickRipple(oracleGuaranteedRippleRef.current, excludeIds);
+    const ripple = pickRipple(oracleGuaranteedRippleRef.current);
     if (!ripple) return null;
 
     await playFragmentClip('ripple_intro');
@@ -723,6 +726,12 @@ export default function GameScreen({ config, onGameEnd }) {
       } else {
         await playFragmentClip(step);
       }
+    }
+    // Give the targeted player(s) time to carry the action out, same length
+    // as a role's night step
+    if (ripple.action && !cancelledRef.current) {
+      setGamePhase('ripple_action');
+      await countdown(config.duration);
     }
     return ripple;
   };
@@ -792,12 +801,14 @@ export default function GameScreen({ config, onGameEnd }) {
 
   // repeat: the night replayed by a time loop ripple. The Oracle sleeps
   // through it - she isn't activated (or woken with her team) a second time.
+  const hasFragmentClip = (fragmentId) => audioCatalogRef.current.some(
+    a => a.characterId === fragmentId && a.audioType === 'fragment' && a.voiceId === config.voiceId
+  );
   // "Aliens and Oracle, wake up" etc.: a team-specific clip when recorded
   // (oracle_join_wake_alien), otherwise the generic Oracle join line
   const oracleJoinClip = (kind) => {
     const specific = `oracle_join_${kind}_${oracleTeamRef.current}`;
-    const has = audioCatalogRef.current.some(a => a.characterId === specific && a.audioType === 'fragment' && a.voiceId === config.voiceId);
-    return has ? specific : `oracle_join_${kind}`;
+    return hasFragmentClip(specific) ? specific : `oracle_join_${kind}`;
   };
 
   const runNight = async (repeat = false) => {
@@ -816,15 +827,28 @@ export default function GameScreen({ config, onGameEnd }) {
       await maybePlayRandomNoise();
       if (cancelledRef.current) return;
 
+      const oracleJoinsHere = i === oracleTeamStepIndex();
+      const oracleWithAliens = oracleTeamRef.current === 'alien';
+      // When the Oracle joined the aliens, "Aliens and Oracle, ..." clips
+      // replace the aliens' own. Tonight's wake-up instruction is part of the
+      // clip, so there's one per Alien variant
+      let oracleWakeId = null;
+      if (oracleJoinsHere && oracleWithAliens && entry.characterId === 'alien') {
+        const { clipId } = resolveActivationClip('alien', 'activation', i);
+        if (hasFragmentClip(`oracle_wake_${clipId}`)) oracleWakeId = `oracle_wake_${clipId}`;
+        // resolveActivationClip just picked tonight's variant - reuse it below
+      }
+
       if (entry.characterId === 'blob') {
         await playBlobSequence();
+      } else if (oracleWakeId) {
+        await playCharacterAudio(entry.characterId, 'activation', i, oracleWakeId);
       } else {
         await playCharacterAudio(entry.characterId, 'activation', i);
       }
       if (cancelledRef.current) return;
 
-      const oracleJoinsHere = i === oracleTeamStepIndex();
-      if (oracleJoinsHere) {
+      if (oracleJoinsHere && !oracleWakeId) {
         await playFragmentClip(oracleJoinClip('wake'));
         if (cancelledRef.current) return;
       }
@@ -836,14 +860,35 @@ export default function GameScreen({ config, onGameEnd }) {
       }
       if (cancelledRef.current) return;
 
-      if (oracleJoinsHere) {
-        await playFragmentClip(oracleJoinClip('sleep'));
-        if (cancelledRef.current) return;
-      }
+      // Where the aliens close their eyes: their own step, or the Cow's when
+      // she is in the game (they stay awake for her)
+      const closesAliens = oracleWithAliens && (
+        (entry.characterId === 'alien' && !entry.skipEndAudio) || entry.characterId === 'cow'
+      );
+      const aliensStayAwake = oracleWithAliens && entry.characterId === 'alien' && entry.skipEndAudio;
 
-      if (!entry.skipEndAudio) {
-        await playCharacterAudio(entry.characterId, 'end', i);
+      if (closesAliens) {
+        const replacement = entry.characterId === 'cow' && hasFragmentClip('oracle_cow_end_alien')
+          ? 'oracle_cow_end_alien'
+          : 'oracle_join_sleep_alien';
+        if (hasFragmentClip(replacement)) {
+          await playFragmentClip(replacement);
+        } else {
+          // Voice without the combined clips: both lines, so nobody is left awake
+          await playFragmentClip('oracle_join_sleep');
+          if (cancelledRef.current) return;
+          await playCharacterAudio(entry.characterId, 'end', i);
+        }
         if (cancelledRef.current) return;
+      } else if (!aliensStayAwake) {
+        if (oracleJoinsHere) {
+          await playFragmentClip(oracleJoinClip('sleep'));
+          if (cancelledRef.current) return;
+        }
+        if (!entry.skipEndAudio) {
+          await playCharacterAudio(entry.characterId, 'end', i);
+          if (cancelledRef.current) return;
+        }
       }
 
       await maybePlayRandomNoise();
@@ -871,25 +916,20 @@ export default function GameScreen({ config, onGameEnd }) {
     await playGameAudio('game_start');
     if (cancelledRef.current) return;
 
-    let ripple = null;
-    let nightsPlayed = 0;
-    // A time loop ripple replays the whole night. Every role's random
-    // choices (variants, targets, Oracle question, ...) are rolled afresh
-    // for the replay, and a second ripple is rolled after it - but never
-    // another time loop, so the night repeats at most once.
-    while (true) {
-      if (nightsPlayed > 0) {
-        variantChoiceRef.current = {};
-        setOracleVariantId(null);
-        setOracleChoice(null);
-      }
-      await runNight(nightsPlayed > 0);
-      if (cancelledRef.current) return;
-      nightsPlayed++;
+    await runNight();
+    if (cancelledRef.current) return;
 
-      ripple = await maybePlayRipple(nightsPlayed > 1 ? TIME_LOOP_RIPPLE_IDS : []);
+    // At most one ripple per game. A time loop replays the whole night, with
+    // every role's random choices (variants, targets, Oracle question, ...)
+    // rolled afresh, and no further ripple afterwards.
+    const ripple = await maybePlayRipple();
+    if (cancelledRef.current) return;
+    if (ripple && TIME_LOOP_RIPPLE_IDS.includes(ripple.id)) {
+      variantChoiceRef.current = {};
+      setOracleVariantId(null);
+      setOracleChoice(null);
+      await runNight(true);
       if (cancelledRef.current) return;
-      if (!ripple || !TIME_LOOP_RIPPLE_IDS.includes(ripple.id)) break;
     }
 
     // Discussion length: "1 Minute" ripple sets it to 60s, and the Alien
@@ -1043,6 +1083,17 @@ export default function GameScreen({ config, onGameEnd }) {
               </div>
             </div>
           </>
+        );
+
+      case 'ripple_action':
+        return (
+          <div className="phase-display">
+            <h2>{t('rippleActionTitle')}</h2>
+            <div className="timer-display">
+              <div className="timer-value">{timeRemaining}</div>
+              <div className="timer-label">{t('seconds')}</div>
+            </div>
+          </div>
         );
 
       case 'night_end':
